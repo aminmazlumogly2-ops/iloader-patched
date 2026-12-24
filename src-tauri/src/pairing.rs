@@ -95,15 +95,16 @@ async fn generate_lockdown_plist(
         .is_some_and(|product_type| product_type.starts_with("AppleTV"));
 
     if !is_apple_tv {
-        lc.set_value(
-            "EnableWifiDebugging",
-            true.into(),
-            Some("com.apple.mobile.wireless_lockdown"),
-        )
-        .await
-        .map_err(|e| {
-            AppError::LockdownPairing("Failed to enable Wi-Fi debugging".into(), e.to_string())
-        })?;
+        if let Err(e) = lc
+            .set_value(
+                "EnableWifiDebugging",
+                true.into(),
+                Some("com.apple.mobile.wireless_lockdown"),
+            )
+            .await
+        {
+            warn!("Failed to enable Wi-Fi debugging, continuing over USB: {e}");
+        }
     }
 
     plist::Value::from_reader_xml(std::io::Cursor::new(pairing_file.serialize().map_err(
